@@ -147,6 +147,10 @@ const HomePage = ({ walletAddress }) => {
         // 获取JXT代币余额
         let jxtBalance = '0'; // 默认余额为0
         try {
+          console.log('🔍 开始获取JXT代币余额...');
+          console.log('代币合约地址:', CONTRACT_CONFIG.TOKEN_ADDRESS);
+          console.log('用户钱包地址:', walletAddress);
+          
           // 创建JinXinToken合约实例
           const tokenContract = new ethers.Contract(
             CONTRACT_CONFIG.TOKEN_ADDRESS, // 代币合约地址
@@ -154,14 +158,43 @@ const HomePage = ({ walletAddress }) => {
             provider                       // Web3Provider实例
           );
           
+          console.log('✅ 代币合约实例创建成功');
+          
           // 调用ERC20标准的balanceOf方法获取用户代币余额（返回最小单位）
           const tokenBalanceWei = await tokenContract.balanceOf(walletAddress);
+          console.log('原始代币余额 (wei):', tokenBalanceWei.toString());
+          
           // 获取代币的小数位数（通常是18位）
           const decimals = await tokenContract.decimals();
+          console.log('代币小数位数:', decimals);
+          
           // 将最小单位转换为可读的代币数量
           jxtBalance = ethers.utils.formatUnits(tokenBalanceWei, decimals);
+          console.log('格式化后的JXT余额:', jxtBalance);
+          
+          // 额外检查：获取代币名称和符号
+          try {
+            const tokenName = await tokenContract.name();
+            const tokenSymbol = await tokenContract.symbol();
+            const totalSupply = await tokenContract.totalSupply();
+            console.log('代币信息:', {
+              name: tokenName,
+              symbol: tokenSymbol,
+              totalSupply: ethers.utils.formatUnits(totalSupply, decimals),
+              decimals: decimals
+            });
+          } catch (infoError) {
+            console.warn('获取代币信息失败:', infoError.message);
+          }
+          
         } catch (tokenError) {
-          console.error('获取代币余额失败:', tokenError);
+          console.error('❌ 获取代币余额失败:', tokenError);
+          console.error('错误详情:', {
+            message: tokenError.message,
+            code: tokenError.code,
+            reason: tokenError.reason
+          });
+          
           // 如果合约调用失败（如合约不存在、网络问题等），使用0作为默认值
           // 这样可以避免整个余额获取功能崩溃
         }

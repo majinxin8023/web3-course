@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAtom } from 'jotai';
+import { useNavigate } from 'react-router-dom';
 import { ethers } from 'ethers';
 import { courseAtom, loadCoursesFromStorageAtom } from '../store/courseStore';
 import { CONTRACT_CONFIG, checkNetwork } from '../config/contract';
@@ -15,6 +16,9 @@ const CourseMarket = () => {
   // Jotai store
   const [courses] = useAtom(courseAtom);
   const [, loadCoursesFromStorage] = useAtom(loadCoursesFromStorageAtom);
+  
+  // 导航
+  const navigate = useNavigate();
 
 
 
@@ -50,47 +54,107 @@ const CourseMarket = () => {
     }
   };
 
-  // 加载用户代币信息
+  /**
+   * 加载用户JXT代币信息
+   * @description 获取用户的JXT代币余额、授权额度以及课程购买状态
+   * @param {string} address - 用户钱包地址
+   */
   const loadUserTokenInfo = async (address) => {
+    console.log(address, '--------address')
     try {
+      // 开始调试日志
+      console.log('🔍 开始加载用户JXT代币信息...');
+      console.log('用户地址:', address);
+      console.log('JXT代币合约地址:', CONTRACT_CONFIG.TOKEN_ADDRESS);
+      
+      // 创建以太坊提供者实例（连接到MetaMask）
       const provider = new ethers.providers.Web3Provider(window.ethereum);
+      
+      // 创建JXT代币合约实例
       const tokenContract = new ethers.Contract(
-        CONTRACT_CONFIG.TOKEN_ADDRESS,
-        CONTRACT_CONFIG.TOKEN_ABI,
-        provider
+        CONTRACT_CONFIG.TOKEN_ADDRESS,  // JXT代币合约地址
+        CONTRACT_CONFIG.TOKEN_ABI,      // JXT代币合约ABI
+        provider                         // 以太坊提供者
       );
+      
+      console.log('✅ 合约实例创建成功');
+      console.log('合约地址:', tokenContract.address);
+      
+      // 获取代币的基本信息（用于验证合约是否正确）
+      try {
+        const name = await tokenContract.name();           // 代币名称
+        const symbol = await tokenContract.symbol();       // 代币符号
+        const totalSupply = await tokenContract.totalSupply(); // 总供应量
+        console.log('📋 代币基本信息:', {
+          name,
+          symbol,
+          totalSupply: totalSupply.toString()
+        });
+      } catch (infoError) {
+        console.error('❌ 获取代币基本信息失败:', infoError);
+      }
+      
+      // 获取代币的小数位数（用于正确格式化余额）
+      const decimals = await tokenContract.decimals();
+      console.log('代币小数位数:', decimals);
 
-      // 获取用户代币余额
-      const balance = await tokenContract.balanceOf(address);
-      setUserTokenBalance(ethers.utils.formatUnits(balance, 6)); // JXT使用6位小数
+      // 获取用户JXT代币余额
+      console.log('🔍 正在获取用户JXT代币余额...');
+      const balance = await tokenContract.balanceOf(address);  // 调用合约的balanceOf方法
+      console.log('原始余额值:', balance.toString());
+      
+      // 将原始余额转换为可读格式（考虑小数位数）
+      const formattedBalance = ethers.utils.formatUnits(balance, decimals);
+      setUserTokenBalance(formattedBalance);  // 更新状态中的用户余额
+      
+      console.log('💰 用户JXT余额详情:', {
+        原始值: balance.toString(),           // 原始BigNumber值
+        格式化值: formattedBalance + ' JXT',  // 格式化后的余额
+        小数位数: decimals,                   // 代币小数位数
+        是否为0: balance.toString() === '0'   // 是否为零余额
+      });
 
-      // 获取用户对课程平台的授权额度
-      const allowance = await tokenContract.allowance(address, CONTRACT_CONFIG.CONTRACT_ADDRESS);
-      setUserAllowance(ethers.utils.formatUnits(allowance, 6));
+      // 获取用户对课程平台合约的授权额度
+      // 这是ERC20代币的标准授权机制，允许课程平台合约代表用户转移代币
+      const allowance = await tokenContract.allowance(
+        address,                           // 用户地址
+        CONTRACT_CONFIG.CONTRACT_ADDRESS   // 课程平台合约地址
+      );
+      const formattedAllowance = ethers.utils.formatUnits(allowance, decimals);
+      setUserAllowance(formattedAllowance);  // 更新状态中的授权额度
+      
+      console.log('🔐 用户授权额度:', {
+        原始值: allowance.toString(),        // 原始BigNumber值
+        格式化值: formattedAllowance + ' JXT', // 格式化后的授权额度
+        小数位数: decimals                   // 代币小数位数
+      });
 
-      // 检查所有课程的购买状态
+      // 检查用户对所有课程的购买状态
       const coursePlatform = new ethers.Contract(
-        CONTRACT_CONFIG.CONTRACT_ADDRESS,
-        CONTRACT_CONFIG.CONTRACT_ABI,
-        provider
+        CONTRACT_CONFIG.CONTRACT_ADDRESS,  // 课程平台合约地址
+        CONTRACT_CONFIG.CONTRACT_ABI,      // 课程平台合约ABI
+        provider                           // 以太坊提供者
       );
 
+      // 遍历所有课程，检查用户是否已购买
       const purchaseStatus = {};
       for (const course of courses) {
         try {
+          // 调用课程平台合约的hasPurchased方法
           const hasPurchased = await coursePlatform.hasPurchased(course.id, address);
-          purchaseStatus[course.id] = hasPurchased;
+          purchaseStatus[course.id] = hasPurchased;  // 记录购买状态
         } catch (error) {
           console.error(`检查课程 ${course.id} 购买状态失败:`, error);
-          purchaseStatus[course.id] = false;
+          purchaseStatus[course.id] = false;  // 出错时默认为未购买
         }
       }
-      setCoursePurchaseStatus(purchaseStatus);
+      setCoursePurchaseStatus(purchaseStatus);  // 更新课程购买状态
 
-      console.log('用户代币信息:', {
-        balance: ethers.utils.formatUnits(balance, 6),
-        allowance: ethers.utils.formatUnits(allowance, 6),
-        purchaseStatus
+      // 输出完整的用户JXT信息摘要
+      console.log('用户JXT信息:', {
+        jxtBalance: formattedBalance,      // JXT余额
+        jxtAllowance: formattedAllowance,  // JXT授权额度
+        purchaseStatus                     // 课程购买状态
       });
     } catch (error) {
       console.error('加载用户代币信息失败:', error);
@@ -112,7 +176,7 @@ const CourseMarket = () => {
     return hasPurchased ? 'purchased' : 'not_purchased';
   };
 
-  // 授权代币
+  // 授权JXT代币
   const handleApprove = async (course) => {
     if (!walletAddress) {
       alert('请先连接MetaMask钱包！');
@@ -133,11 +197,22 @@ const CourseMarket = () => {
         signer
       );
 
-      // 计算需要授权的金额（课程价格）
-      const priceValue = ethers.utils.parseUnits(course.price, 6);
+      // 获取代币的小数位数
+      const decimals = await tokenContract.decimals();
       
-      console.log('🔐 开始授权代币...');
-      console.log('授权金额:', ethers.utils.formatUnits(priceValue, 6), 'JXT');
+      // 从合约中获取课程价格（已经是最小单位）
+      const coursePlatform = new ethers.Contract(
+        CONTRACT_CONFIG.CONTRACT_ADDRESS,
+        CONTRACT_CONFIG.CONTRACT_ABI,
+        provider
+      );
+      
+      const courseInfo = await coursePlatform.getCourse(course.id);
+      const priceValue = courseInfo.price; // 使用合约中的价格（已经是最小单位）
+      
+      console.log('🔐 开始授权JXT代币...');
+      console.log('代币小数位数:', decimals);
+      console.log('授权金额:', ethers.utils.formatUnits(priceValue, decimals), 'JXT');
       
       // 调用approve方法
       const tx = await tokenContract.approve(CONTRACT_CONFIG.CONTRACT_ADDRESS, priceValue);
@@ -180,6 +255,7 @@ const CourseMarket = () => {
     }
 
     try {
+      console.log('course.id', course.id)
       setProcessingTx(course.id);
       
       // 检查网络
@@ -187,7 +263,74 @@ const CourseMarket = () => {
       
       const provider = new ethers.providers.Web3Provider(window.ethereum);
       const signer = provider.getSigner();
+      
+      // 先检查用户JXT代币余额和授权状态
+      const tokenContract = new ethers.Contract(
+        CONTRACT_CONFIG.TOKEN_ADDRESS,
+        CONTRACT_CONFIG.TOKEN_ABI,
+        provider
+      );
+      
+      console.log('🔍 购买前详细检查:');
+      console.log('用户钱包地址:', walletAddress);
+      console.log('JXT代币合约地址:', CONTRACT_CONFIG.TOKEN_ADDRESS);
+      console.log('课程平台合约地址:', CONTRACT_CONFIG.CONTRACT_ADDRESS);
+      console.log('课程价格:', course.price, 'JXT');
+      
+      // 获取代币的小数位数
+      const decimals = await tokenContract.decimals();
+      console.log('代币小数位数:', decimals);
+      
+      // 获取用户JXT代币余额
+      const userBalance = await tokenContract.balanceOf(walletAddress);
+      console.log('用户JXT余额(原始):', userBalance.toString());
+      console.log('用户JXT余额(格式化):', ethers.utils.formatUnits(userBalance, decimals), 'JXT');
+      
+      // 获取用户授权额度
+      const userAllowance = await tokenContract.allowance(walletAddress, CONTRACT_CONFIG.CONTRACT_ADDRESS);
+      console.log('用户授权额度(原始):', userAllowance.toString());
+      console.log('用户授权额度(格式化):', ethers.utils.formatUnits(userAllowance, decimals), 'JXT');
+      
+      // 获取课程价格（从合约中获取，已经是最小单位）
       const coursePlatform = new ethers.Contract(
+        CONTRACT_CONFIG.CONTRACT_ADDRESS,
+        CONTRACT_CONFIG.CONTRACT_ABI,
+        provider
+      );
+      
+      // 从合约中获取课程信息，包括正确的价格
+      const courseInfo = await coursePlatform.getCourse(course.id);
+      const coursePrice = courseInfo.price; // 这个价格已经是最小单位
+      
+      console.log('课程价格(从合约获取):', coursePrice.toString());
+      console.log('课程价格(格式化):', ethers.utils.formatUnits(coursePrice, decimals), 'JXT');
+      
+      // 详细比较
+      console.log('📊 余额比较:');
+      console.log('用户余额 >= 课程价格:', userBalance.gte(coursePrice));
+      console.log('用户余额 < 课程价格:', userBalance.lt(coursePrice));
+      console.log('余额差值:', userBalance.sub(coursePrice).toString());
+      
+      // 检查余额是否足够
+      if (userBalance.lt(coursePrice)) {
+        console.error('❌ JXT余额不足!');
+        console.error('需要:', ethers.utils.formatUnits(coursePrice, decimals), 'JXT');
+        console.error('实际:', ethers.utils.formatUnits(userBalance, decimals), 'JXT');
+        throw new Error('JXT余额不足，请先获取更多JXT代币');
+      }
+      
+      // 检查授权额度是否足够
+      if (userAllowance.lt(coursePrice)) {
+        console.error('❌ 授权额度不足!');
+        console.error('需要授权:', ethers.utils.formatUnits(coursePrice, decimals), 'JXT');
+        console.error('已授权:', ethers.utils.formatUnits(userAllowance, decimals), 'JXT');
+        throw new Error('授权额度不足，请先授权JXT代币');
+      }
+      
+      console.log('✅ JXT余额和授权检查通过，开始购买...');
+      
+      // 使用signer创建合约实例用于发送交易
+      const coursePlatformWithSigner = new ethers.Contract(
         CONTRACT_CONFIG.CONTRACT_ADDRESS,
         CONTRACT_CONFIG.CONTRACT_ABI,
         signer
@@ -197,8 +340,8 @@ const CourseMarket = () => {
       console.log('课程ID:', course.id);
       console.log('课程价格:', course.price, 'JXT');
       
-      // 调用purchaseCourse方法
-      const tx = await coursePlatform.purchaseCourse(course.id);
+      // 调用purchaseCourse方法（合约会从授权额度中扣除JXT）
+      const tx = await coursePlatformWithSigner.purchaseCourse(course.id);
       
       console.log('⏳ 等待购买交易确认...');
       console.log('交易哈希:', tx.hash);
@@ -207,6 +350,47 @@ const CourseMarket = () => {
       
       console.log('✅ 购买成功！');
       console.log('区块号:', receipt.blockNumber);
+      console.log('Gas使用量:', receipt.gasUsed.toString());
+      console.log('交易费用:', ethers.utils.formatEther(receipt.gasUsed.mul(receipt.effectiveGasPrice)), 'ETH');
+      
+      // 获取购买后的用户JXT代币余额
+      const newBalance = await tokenContract.balanceOf(walletAddress);
+      const newAllowance = await tokenContract.allowance(walletAddress, CONTRACT_CONFIG.CONTRACT_ADDRESS);
+      
+      console.log('💰 购买后用户JXT代币余额:', {
+        原始余额: newBalance.toString(),
+        格式化余额: ethers.utils.formatUnits(newBalance, decimals) + ' JXT',
+        原始授权额度: newAllowance.toString(),
+        格式化授权额度: ethers.utils.formatUnits(newAllowance, decimals) + ' JXT',
+        小数位数: decimals
+      });
+      
+      // 创建购买记录数据
+      const purchaseRecord = {
+        courseId: course.id,
+        courseTitle: course.title,
+        coursePrice: course.price,
+        currency: course.currency,
+        buyer: walletAddress,
+        transactionHash: tx.hash,
+        blockNumber: receipt.blockNumber,
+        gasUsed: receipt.gasUsed.toString(),
+        gasPrice: receipt.effectiveGasPrice.toString(),
+        purchaseTime: new Date().toISOString(),
+        status: 'completed'
+      };
+      
+      console.log('📝 购买记录:', purchaseRecord);
+      
+      // 保存购买记录到本地存储
+      try {
+        const existingPurchases = JSON.parse(localStorage.getItem('coursePurchases') || '[]');
+        existingPurchases.push(purchaseRecord);
+        localStorage.setItem('coursePurchases', JSON.stringify(existingPurchases));
+        console.log('✅ 购买记录已保存到本地存储');
+      } catch (storageError) {
+        console.error('❌ 保存购买记录失败:', storageError);
+      }
       
       // 更新用户代币信息和购买状态
       await loadUserTokenInfo(walletAddress);
@@ -217,7 +401,7 @@ const CourseMarket = () => {
         [course.id]: true
       }));
       
-      alert(`🎉 购买成功！\n\n课程: ${course.title}\n交易哈希: ${tx.hash}\n区块号: ${receipt.blockNumber}`);
+      alert(`🎉 购买成功！\n\n课程: ${course.title}\n价格: ${course.price} ${course.currency}\n交易哈希: ${tx.hash}\n区块号: ${receipt.blockNumber}\n\n购买记录已保存到本地！`);
       
     } catch (error) {
       console.error('❌ 购买失败:', error);
@@ -266,6 +450,11 @@ const CourseMarket = () => {
       console.error('连接钱包失败:', error);
       alert('连接钱包失败，请重试');
     }
+  };
+
+  // 跳转到兑换页面
+  const goToExchange = () => {
+    navigate('/');
   };
 
   if (loading) {
@@ -335,11 +524,6 @@ const CourseMarket = () => {
                   <div className="text-right">
                     <div className="text-2xl font-bold text-blue-600">{course.price} {course.currency}</div>
                     <div className="text-xs text-gray-500">区块链课程</div>
-                    {walletAddress && (
-                      <div className="text-xs text-gray-400 mt-1">
-                        JXT余额: {parseFloat(userTokenBalance).toFixed(2)}
-                      </div>
-                    )}
                   </div>
                   
                   {/* 根据用户状态显示不同按钮 */}
@@ -347,8 +531,6 @@ const CourseMarket = () => {
                     {(() => {
                       const userStatus = getUserStatus(course);
                       const isProcessing = processingTx === course.id;
-                      const hasEnoughBalance = parseFloat(userTokenBalance) >= parseFloat(course.price);
-                      const hasEnoughAllowance = parseFloat(userAllowance) >= parseFloat(course.price);
                       
                       switch (userStatus) {
                         case 'not_connected':
@@ -376,17 +558,19 @@ const CourseMarket = () => {
                             </div>
                           );
                         
-                        case 'not_purchased':
+                        case 'not_purchased': {
+                          const hasEnoughBalance = parseFloat(userTokenBalance) >= parseFloat(course.price);
+                          const hasEnoughAllowance = parseFloat(userAllowance) >= parseFloat(course.price);
+                          
                           if (!hasEnoughBalance) {
                             return (
                               <div className="text-center">
-                                <div className="text-sm text-red-600 mb-2">余额不足</div>
+                                <div className="text-sm text-red-600 mb-2">JXT余额不足</div>
                                 <button
-                                  onClick={() => alert('请先获取JXT代币')}
-                                  className="px-4 py-2 bg-gray-400 text-white font-medium rounded-lg cursor-not-allowed"
-                                  disabled
+                                  onClick={goToExchange}
+                                  className="px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white font-medium rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-200"
                                 >
-                                  余额不足
+                                  💰 去兑换JXT
                                 </button>
                               </div>
                             );
@@ -421,6 +605,7 @@ const CourseMarket = () => {
                               {isProcessing ? '⏳ 购买中...' : '🛒 立即购买'}
                             </button>
                           );
+                        }
                         
                         case 'purchased':
                           return (

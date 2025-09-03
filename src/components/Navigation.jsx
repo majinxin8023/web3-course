@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 const Navigation = ({
   walletAddress,
@@ -12,7 +12,6 @@ const Navigation = ({
   closeMobileMenu
 }) => {
   const location = useLocation();
-  const navigate = useNavigate();
   
   const isActive = (path) => location.pathname === path;
   return (
@@ -37,6 +36,19 @@ const Navigation = ({
           {/* 导航菜单 */}
           <div className="hidden md:block">
             <div className="flex items-center space-x-8">
+              <Link 
+                to="/"
+                className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  isActive('/') 
+                    ? 'text-blue-600 bg-blue-50' 
+                    : 'text-gray-700 hover:text-blue-600 hover:bg-blue-50'
+                }`}
+              >
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+                兑换JXT币
+              </Link>
               <Link 
                 to="/market"
                 className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
@@ -160,6 +172,20 @@ const Navigation = ({
       {isMobileMenuOpen && (
         <div className="md:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-white border-t border-gray-200">
+            <Link 
+              to="/"
+              onClick={closeMobileMenu}
+              className={`flex items-center w-full px-3 py-2 rounded-md text-base font-medium ${
+                isActive('/') 
+                  ? 'text-blue-600 bg-blue-50' 
+                  : 'text-gray-700 hover:text-blue-600 hover:bg-blue-50'
+              }`}
+            >
+              <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              对话JXT
+            </Link>
             <Link 
               to="/market"
               onClick={closeMobileMenu}

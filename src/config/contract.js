@@ -8,13 +8,24 @@ export const CONTRACT_CONFIG = {
   },
 
   // 课程平台合约地址（Sepolia）
-  CONTRACT_ADDRESS: "0x26C07eD10F8658F876767f551b96eCF0C4DaB7e1",
+  CONTRACT_ADDRESS: "0x2253E88590Ab2Ac5606802EeC278C5fb9d497068", // 部署课程平台合约后更新这个地址
 
   // JinXinToken代币合约地址（Sepolia）
-  TOKEN_ADDRESS: "0x91f6ebd89A1F8a15443EEA4061D51a98235F86ac",
+  TOKEN_ADDRESS: "0xa35cbC136A784Dd105aa5891e04B0750B5dD736C", // 你的JXT代币合约地址
 
   // 合约ABI - 从CoursePlatform.json复制
   CONTRACT_ABI: [
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "_jxtToken",
+          type: "address",
+        },
+      ],
+      stateMutability: "nonpayable",
+      type: "constructor",
+    },
     {
       anonymous: false,
       inputs: [
@@ -174,6 +185,59 @@ export const CONTRACT_CONFIG = {
           name: "_courseId",
           type: "uint128",
         },
+      ],
+      name: "getCourse",
+      outputs: [
+        {
+          internalType: "uint128",
+          name: "id",
+          type: "uint128",
+        },
+        {
+          internalType: "address",
+          name: "creator",
+          type: "address",
+        },
+        {
+          internalType: "string",
+          name: "title",
+          type: "string",
+        },
+        {
+          internalType: "uint64",
+          name: "price",
+          type: "uint64",
+        },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [
+        {
+          internalType: "uint128",
+          name: "_courseId",
+          type: "uint128",
+        },
+      ],
+      name: "getCourseBalance",
+      outputs: [
+        {
+          internalType: "uint256",
+          name: "",
+          type: "uint256",
+        },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [
+        {
+          internalType: "uint128",
+          name: "_courseId",
+          type: "uint128",
+        },
         {
           internalType: "address",
           name: "_user",
@@ -186,6 +250,19 @@ export const CONTRACT_CONFIG = {
           internalType: "bool",
           name: "",
           type: "bool",
+        },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "jxtToken",
+      outputs: [
+        {
+          internalType: "address",
+          name: "",
+          type: "address",
         },
       ],
       stateMutability: "view",
@@ -214,7 +291,7 @@ export const CONTRACT_CONFIG = {
       ],
       name: "purchaseCourse",
       outputs: [],
-      stateMutability: "payable",
+      stateMutability: "nonpayable",
       type: "function",
     },
     {
@@ -264,6 +341,92 @@ export const CONTRACT_CONFIG = {
       ],
       stateMutability: "nonpayable",
       type: "constructor",
+    },
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "spender",
+          type: "address",
+        },
+        {
+          internalType: "uint256",
+          name: "allowance",
+          type: "uint256",
+        },
+        {
+          internalType: "uint256",
+          name: "needed",
+          type: "uint256",
+        },
+      ],
+      name: "ERC20InsufficientAllowance",
+      type: "error",
+    },
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "sender",
+          type: "address",
+        },
+        {
+          internalType: "uint256",
+          name: "balance",
+          type: "uint256",
+        },
+        {
+          internalType: "uint256",
+          name: "needed",
+          type: "uint256",
+        },
+      ],
+      name: "ERC20InsufficientBalance",
+      type: "error",
+    },
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "approver",
+          type: "address",
+        },
+      ],
+      name: "ERC20InvalidApprover",
+      type: "error",
+    },
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "receiver",
+          type: "address",
+        },
+      ],
+      name: "ERC20InvalidReceiver",
+      type: "error",
+    },
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "sender",
+          type: "address",
+        },
+      ],
+      name: "ERC20InvalidSender",
+      type: "error",
+    },
+    {
+      inputs: [
+        {
+          internalType: "address",
+          name: "spender",
+          type: "address",
+        },
+      ],
+      name: "ERC20InvalidSpender",
+      type: "error",
     },
     {
       anonymous: false,
@@ -417,7 +580,7 @@ export const CONTRACT_CONFIG = {
         },
         {
           internalType: "uint256",
-          name: "amount",
+          name: "value",
           type: "uint256",
         },
       ],
@@ -472,30 +635,6 @@ export const CONTRACT_CONFIG = {
       type: "function",
     },
     {
-      inputs: [
-        {
-          internalType: "address",
-          name: "spender",
-          type: "address",
-        },
-        {
-          internalType: "uint256",
-          name: "subtractedValue",
-          type: "uint256",
-        },
-      ],
-      name: "decreaseAllowance",
-      outputs: [
-        {
-          internalType: "bool",
-          name: "",
-          type: "bool",
-        },
-      ],
-      stateMutability: "nonpayable",
-      type: "function",
-    },
-    {
       inputs: [],
       name: "getContractETHBalance",
       outputs: [
@@ -545,30 +684,6 @@ export const CONTRACT_CONFIG = {
         },
       ],
       stateMutability: "view",
-      type: "function",
-    },
-    {
-      inputs: [
-        {
-          internalType: "address",
-          name: "spender",
-          type: "address",
-        },
-        {
-          internalType: "uint256",
-          name: "addedValue",
-          type: "uint256",
-        },
-      ],
-      name: "increaseAllowance",
-      outputs: [
-        {
-          internalType: "bool",
-          name: "",
-          type: "bool",
-        },
-      ],
-      stateMutability: "nonpayable",
       type: "function",
     },
     {
@@ -650,7 +765,7 @@ export const CONTRACT_CONFIG = {
         },
         {
           internalType: "uint256",
-          name: "amount",
+          name: "value",
           type: "uint256",
         },
       ],
@@ -679,7 +794,7 @@ export const CONTRACT_CONFIG = {
         },
         {
           internalType: "uint256",
-          name: "amount",
+          name: "value",
           type: "uint256",
         },
       ],
@@ -711,11 +826,11 @@ export const CONTRACT_CONFIG = {
       inputs: [
         {
           internalType: "uint256",
-          name: "newMinAmount",
+          name: "newRate",
           type: "uint256",
         },
       ],
-      name: "updateMinExchangeAmount",
+      name: "updateExchangeRate",
       outputs: [],
       stateMutability: "nonpayable",
       type: "function",
@@ -724,11 +839,11 @@ export const CONTRACT_CONFIG = {
       inputs: [
         {
           internalType: "uint256",
-          name: "newRate",
+          name: "newMinAmount",
           type: "uint256",
         },
       ],
-      name: "updateExchangeRate",
+      name: "updateMinExchangeAmount",
       outputs: [],
       stateMutability: "nonpayable",
       type: "function",

@@ -19,7 +19,7 @@ const CreateCourse = () => {
   const [, addCourse] = useAtom(addCourseAtom);
 
   const currencies = [
-    { value: 'JXT', label: 'JXT (金鑫币) - 6位小数' },
+    { value: 'JXT', label: 'JXT (金鑫币) - 18位小数' },
   ];
 
   const handleInputChange = (e) => {
@@ -65,7 +65,7 @@ const CreateCourse = () => {
         
         // 对于JXT代币，合约期望的是最小单位（6位小数）
         // 例如：用户输入1.5 JXT，应该转换为1500000（1.5 * 10^6）
-        let decimals = 6; // JXT使用6位小数
+        let decimals = 18; // JXT使用18位小数
         
         // 将价格转换为最小单位
         const priceString = priceFloat.toFixed(decimals);
@@ -79,7 +79,8 @@ const CreateCourse = () => {
         console.log('价格转换详情:', {
           原始价格: formData.price,
           转换后价格: priceValue.toString(),
-          格式化显示: ethers.utils.formatUnits(priceValue, decimals) + ' JXT'
+          格式化显示: ethers.utils.formatUnits(priceValue, decimals) + ' JXT',    
+          最大支持: ethers.utils.formatUnits(uint64Max, decimals) + ' JXT'
         });
         
       } catch (error) {
